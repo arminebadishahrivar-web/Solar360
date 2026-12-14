@@ -1,0 +1,9 @@
+httpx==0.28.1
+asyncpg==0.30.0
+pymodbus==3.6.9
+paho-mqtt==2.1.0
+# pandas/numpy are not needed by the collector itself, but tools/backfill.py
+# runs inside this container (it is the one image with both the Growatt
+# client and database access) and the analytics it calls need them.
+pandas==2.2.3
+numpy==2.2.1

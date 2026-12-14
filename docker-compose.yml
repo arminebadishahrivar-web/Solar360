@@ -1,0 +1,91 @@
+name: solar360
+
+services:
+  db:
+    # Plain PostgreSQL. TimescaleDB is an optimisation, not a requirement:
+    # 01_schema.sql is standard SQL and 02_timescale.sql upgrades to
+    # hypertables only if the extension exists, cleanly doing nothing if it
+    # does not. At the 5-minute cloud rate (288 rows a day) Timescale earns
+    # nothing for its 661 MB. It starts to matter at 1 Hz Modbus sampling --
+    # 86,400 rows a day -- at which point switch the image back to
+    # timescale/timescaledb:latest-pg16 and restart: the schema upgrades
+    # itself and existing rows migrate into the hypertable.
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: solar360
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-solar360}
+      POSTGRES_DB: solar360
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro,Z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U solar360"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Not published by default: nothing outside the compose network needs it.
+    # Uncomment to inspect the database from your laptop.
+    # ports: ["5432:5432"]
+
+  collector:
+    build:
+      context: .
+      dockerfile: collector/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: [.env]
+    environment:
+      SOLAR360_DSN: postgresql://solar360:${POSTGRES_PASSWORD:-solar360}@db:5432/solar360
+    # Only needed if you later attach a USB/RS485 adapter directly to this
+    # machine. Harmless to leave commented out.
+    # devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: [.env]
+    environment:
+      SOLAR360_DSN: postgresql://solar360:${POSTGRES_PASSWORD:-solar360}@db:5432/solar360
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "${SOLAR360_PORT:-3000}:3000"
+
+  # Optional. Only starts with:  docker compose --profile grott up -d
+  # Gives local data and register access through your existing datalogger,
+  # and keeps forwarding to Growatt so the phone app carries on working.
+  mqtt:
+    image: eclipse-mosquitto:2
+    profiles: [grott]
+    restart: unless-stopped
+    volumes:
+      - ./grott/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro,Z
+      - mqttdata:/mosquitto/data
+
+  grott:
+    image: ledidobe/grottserver:latest
+    profiles: [grott]
+    restart: unless-stopped
+    depends_on: [mqtt]
+    volumes:
+      - ./grott/grott.ini:/app/grott.ini:ro,Z
+    ports:
+      - "5279:5279"   # where the datalogger connects
+      - "5782:5782"   # register read/write API, used by tools/probe_datalogger.py
+
+volumes:
+  pgdata:
+  mqttdata:

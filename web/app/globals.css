@@ -1,0 +1,103 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Solar360 tokens.
+   Light values on bare :root; dark redefined under both the OS media query
+   and an explicit [data-theme="dark"], so the toggle wins either way. Series
+   colours are the validated categorical slots -- see the palette note in the
+   README before changing any of them. */
+:root {
+  color-scheme: light;
+
+  --surface-0: #f7f8fa;        /* page */
+  --surface-1: #ffffff;        /* cards, chart surface */
+  --surface-2: #eef1f5;        /* wells, table stripes */
+  --border:    #dde2ea;
+
+  --text-primary:   #171a1f;
+  --text-secondary: #5d6675;
+  --text-tertiary:  #8b94a3;
+
+  /* Series: fixed slots, assigned by entity and never by rank. */
+  --series-grid:    #257de0;
+  --series-pv:      #f47230;
+  --series-battery: #00b894;
+  --series-load:    #f2a600;
+  --series-muted:   #8b94a3;
+
+  --good:     #048a24;
+  --warning:  #b5730a;
+  --critical: #c9252d;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --surface-0: #101215;
+    --surface-1: #191c21;
+    --surface-2: #22262d;
+    --border:    #2e343d;
+
+    --text-primary:   #eef1f5;
+    --text-secondary: #a3acba;
+    --text-tertiary:  #727c8a;
+
+    --series-grid:    #338ced;
+    --series-pv:      #e76624;
+    --series-battery: #00a888;
+    --series-load:    #d28e05;
+    --series-muted:   #727c8a;
+
+    --good:     #0aac23;
+    --warning:  #d28e05;
+    --critical: #eb6263;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #101215;
+  --surface-1: #191c21;
+  --surface-2: #22262d;
+  --border:    #2e343d;
+  --text-primary:   #eef1f5;
+  --text-secondary: #a3acba;
+  --text-tertiary:  #727c8a;
+  --series-grid:    #338ced;
+  --series-pv:      #e76624;
+  --series-battery: #00a888;
+  --series-load:    #d28e05;
+  --series-muted:   #727c8a;
+  --good:     #0aac23;
+  --warning:  #d28e05;
+  --critical: #eb6263;
+}
+
+html, body { background: var(--surface-0); color: var(--text-primary); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+/* Digits that line up in columns. Every table and stat tile uses this. */
+.tnum { font-variant-numeric: tabular-nums; }
+
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.eyebrow {
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text-tertiary); font-weight: 600;
+}
+
+:focus-visible { outline: 2px solid var(--series-grid); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important;
+                           transition-duration: 0.01ms !important; }
+}
